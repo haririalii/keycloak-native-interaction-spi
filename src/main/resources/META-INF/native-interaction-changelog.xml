@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <changeSet id="native-auth-0001" author="codex">
+        <createTable tableName="kc_native_auth_tx">
+            <column name="id" type="varchar(64)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="entity_version" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="realm_id" type="varchar(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="client_id" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="user_id" type="varchar(64)"/>
+            <column name="status" type="varchar(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="current_step" type="varchar(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="code_challenge" type="varchar(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="code_challenge_method" type="varchar(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="device_key_thumbprint" type="varchar(128)"/>
+            <column name="attestation_status" type="varchar(64)"/>
+            <column name="authentication_methods" type="varchar(255)"/>
+            <column name="created_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+            <column name="expires_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+            <column name="authenticated_at" type="timestamp"/>
+            <column name="failed_attempts" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="handle_hash" type="varchar(128)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+        </createTable>
+
+        <createIndex tableName="kc_native_auth_tx" indexName="idx_native_auth_handle_hash" unique="true">
+            <column name="handle_hash"/>
+        </createIndex>
+        <createIndex tableName="kc_native_auth_tx" indexName="idx_native_auth_expires_at">
+            <column name="expires_at"/>
+        </createIndex>
+        <createIndex tableName="kc_native_auth_tx" indexName="idx_native_auth_realm_client">
+            <column name="realm_id"/>
+            <column name="client_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="native-auth-0002" author="codex">
+        <createTable tableName="kc_interaction_code">
+            <column name="id" type="varchar(64)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="entity_version" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="transaction_id" type="varchar(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="realm_id" type="varchar(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="client_id" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="user_id" type="varchar(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="code_challenge" type="varchar(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="code_challenge_method" type="varchar(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="device_key_thumbprint" type="varchar(128)"/>
+            <column name="authentication_methods" type="varchar(255)"/>
+            <column name="authenticated_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+            <column name="issued_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+            <column name="expires_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+            <column name="consumed_at" type="timestamp"/>
+            <column name="code_hash" type="varchar(128)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+        </createTable>
+
+        <createIndex tableName="kc_interaction_code" indexName="idx_interaction_code_hash" unique="true">
+            <column name="code_hash"/>
+        </createIndex>
+        <createIndex tableName="kc_interaction_code" indexName="idx_interaction_code_expires_at">
+            <column name="expires_at"/>
+        </createIndex>
+        <createIndex tableName="kc_interaction_code" indexName="idx_interaction_code_realm_client">
+            <column name="realm_id"/>
+            <column name="client_id"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>
