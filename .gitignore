@@ -1,0 +1,7 @@
+.idea/
+target/
+tmp/
+*.log
+*.pem
+.DS_Store
+scripts/browser-session-cookies.txt
