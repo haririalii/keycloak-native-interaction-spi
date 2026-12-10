@@ -57,7 +57,7 @@ A runnable example is available in [`scripts/run-native-flow.sh`](scripts/run-na
 
 ## Client configuration
 
-The client must exist and be enabled. Enable the native interaction flow by adding the `native-interaction` client scope to the client. The Admin Console tab provides these settings:
+The client must exist and be enabled. Set `nativeInteractionEnabled=true` on each client that should use the flow. The declarative Admin Console tab is available when Keycloak is started with the `declarative-ui` feature and provides these per-client settings:
 
 | Attribute | Default | Description |
 | --- | --- | --- |
