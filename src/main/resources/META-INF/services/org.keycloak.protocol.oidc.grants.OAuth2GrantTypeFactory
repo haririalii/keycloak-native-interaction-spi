@@ -1,1 +1,1 @@
-io.github.haririalii.keycloak.interaction.grant.InteractionCodeGrantTypeFactory
+com.mizanwise.keycloak_interaction_spi.grant.InteractionCodeGrantTypeFactory

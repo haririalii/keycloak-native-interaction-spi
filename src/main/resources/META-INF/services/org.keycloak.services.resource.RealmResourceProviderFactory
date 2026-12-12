@@ -1,1 +1,1 @@
-io.github.haririalii.keycloak.interaction.api.NativeInteractionResourceProviderFactory
+com.mizanwise.keycloak_interaction_spi.api.NativeInteractionResourceProviderFactory
