@@ -7,7 +7,8 @@ Current scope:
 - Only `user_pass` is supported right now.
 - That means the implemented flow is: username -> password -> token exchange.
 - TOTP and passkey are not available yet.
-- TOTP and passkey will be added later on the backend, so FE should keep the UI flexible for additional steps, but should only implement `user_pass` for now.
+- TOTP and passkey will be added later on the backend, so FE should keep the UI flexible for additional steps, but
+  should only implement `user_pass` for now.
 
 ## What FE should build
 
@@ -111,7 +112,8 @@ Example success response:
 
 Important note:
 
-- The backend intentionally proceeds to the password step even if the username does not exist, to avoid leaking account existence.
+- The backend intentionally proceeds to the password step even if the username does not exist, to avoid leaking account
+  existence.
 - FE should not try to infer whether the username is valid from this step.
 
 ### 3. Submit password
@@ -263,4 +265,5 @@ Planned next phases:
 - TOTP step
 - Passkey step
 
-Those are not yet supported by the current SPI, so FE should avoid exposing them until the backend endpoints and step types are added.
+Those are not yet supported by the current SPI, so FE should avoid exposing them until the backend endpoints and step
+types are added.

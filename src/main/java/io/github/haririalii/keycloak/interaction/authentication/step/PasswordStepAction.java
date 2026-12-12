@@ -1,13 +1,13 @@
 package io.github.haririalii.keycloak.interaction.authentication.step;
 
-import java.io.IOException;
-
 import io.github.haririalii.keycloak.interaction.authentication.NativeAuthenticationService;
 import io.github.haririalii.keycloak.interaction.dto.PasswordRequest;
 import io.github.haririalii.keycloak.interaction.transaction.AuthenticationStep;
 import jakarta.ws.rs.core.Response;
 import org.keycloak.models.RealmModel;
 import org.keycloak.util.JsonSerialization;
+
+import java.io.IOException;
 
 public class PasswordStepAction implements InteractionStepAction {
 

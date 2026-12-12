@@ -19,8 +19,8 @@ import org.keycloak.protocol.oidc.OIDCLoginProtocol;
 import org.keycloak.protocol.oidc.grants.OAuth2GrantTypeBase;
 import org.keycloak.representations.AccessToken;
 import org.keycloak.services.CorsErrorResponseException;
-import org.keycloak.services.clientpolicy.ClientPolicyException;
 import org.keycloak.services.Urls;
+import org.keycloak.services.clientpolicy.ClientPolicyException;
 import org.keycloak.services.managers.UserSessionManager;
 import org.keycloak.services.util.DefaultClientSessionContext;
 
@@ -29,6 +29,7 @@ import java.util.Set;
 public class InteractionCodeGrantType extends OAuth2GrantTypeBase {
 
     public static final String GRANT_TYPE = "urn:bank:params:oauth:grant-type:interaction-code";
+
     @Override
     public Response process(Context context) {
         setContext(context);

@@ -1,13 +1,13 @@
 package io.github.haririalii.keycloak.interaction.transaction;
 
+import io.github.haririalii.keycloak.interaction.persistence.NativeAuthenticationTransactionEntity;
+import jakarta.persistence.EntityManager;
+
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
-
-import io.github.haririalii.keycloak.interaction.persistence.NativeAuthenticationTransactionEntity;
-import jakarta.persistence.EntityManager;
 
 public class AuthenticationTransactionRepository {
 

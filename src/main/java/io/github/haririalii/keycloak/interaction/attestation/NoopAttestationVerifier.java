@@ -1,9 +1,9 @@
 package io.github.haririalii.keycloak.interaction.attestation;
 
-import java.time.Instant;
-
 import org.keycloak.models.ClientModel;
 import org.keycloak.models.RealmModel;
+
+import java.time.Instant;
 
 public final class NoopAttestationVerifier implements AttestationVerifier {
 

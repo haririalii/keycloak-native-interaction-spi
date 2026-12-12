@@ -1,25 +1,21 @@
 package io.github.haririalii.keycloak.interaction.api;
 
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-
 import io.github.haririalii.keycloak.interaction.authentication.NativeAuthenticationService;
 import io.github.haririalii.keycloak.interaction.authentication.step.InteractionStepAction;
 import io.github.haririalii.keycloak.interaction.dto.StartInteractionRequest;
 import io.github.haririalii.keycloak.interaction.dto.StartInteractionResponse;
 import io.github.haririalii.keycloak.interaction.transaction.AuthenticationStep;
 import jakarta.enterprise.inject.Vetoed;
-import jakarta.ws.rs.Consumes;
-import jakarta.ws.rs.POST;
-import jakarta.ws.rs.Path;
-import jakarta.ws.rs.PathParam;
-import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
+
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 @Vetoed
 @Path("/")

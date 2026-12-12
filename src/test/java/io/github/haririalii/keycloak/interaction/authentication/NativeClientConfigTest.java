@@ -1,15 +1,13 @@
 package io.github.haririalii.keycloak.interaction.authentication;
 
+import org.junit.jupiter.api.Test;
+import org.keycloak.models.ClientModel;
+
 import java.lang.reflect.Proxy;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.junit.jupiter.api.Test;
-import org.keycloak.models.ClientModel;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class NativeClientConfigTest {
 

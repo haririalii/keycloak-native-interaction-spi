@@ -1,7 +1,5 @@
 package io.github.haririalii.keycloak.interaction.api;
 
-import java.util.List;
-
 import io.github.haririalii.keycloak.interaction.attestation.NoopAttestationVerifier;
 import io.github.haririalii.keycloak.interaction.authentication.NativeAuthenticationService;
 import io.github.haririalii.keycloak.interaction.authentication.PasswordAuthenticationService;
@@ -17,6 +15,8 @@ import io.github.haririalii.keycloak.interaction.transaction.AuthenticationTrans
 import org.keycloak.connections.jpa.JpaConnectionProvider;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.services.resource.RealmResourceProvider;
+
+import java.util.List;
 
 public class NativeInteractionResourceProvider implements RealmResourceProvider {
 

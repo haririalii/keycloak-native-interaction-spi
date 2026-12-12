@@ -1,17 +1,8 @@
 package io.github.haririalii.keycloak.interaction.authentication;
 
-import java.time.Instant;
-import java.util.LinkedHashSet;
-
 import io.github.haririalii.keycloak.interaction.attestation.AttestationResult;
 import io.github.haririalii.keycloak.interaction.attestation.AttestationVerifier;
-import io.github.haririalii.keycloak.interaction.dto.AuthenticationResponse;
-import io.github.haririalii.keycloak.interaction.dto.IdentifyRequest;
-import io.github.haririalii.keycloak.interaction.dto.InteractionCodeResponse;
-import io.github.haririalii.keycloak.interaction.dto.NextStep;
-import io.github.haririalii.keycloak.interaction.dto.PasswordRequest;
-import io.github.haririalii.keycloak.interaction.dto.StartInteractionRequest;
-import io.github.haririalii.keycloak.interaction.dto.StartInteractionResponse;
+import io.github.haririalii.keycloak.interaction.dto.*;
 import io.github.haririalii.keycloak.interaction.event.NativeAuthenticationEvent;
 import io.github.haririalii.keycloak.interaction.interaction.InteractionCodeService;
 import io.github.haririalii.keycloak.interaction.persistence.NativeAuthenticationTransactionEntity;
@@ -31,6 +22,9 @@ import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
 import org.keycloak.models.utils.KeycloakModelUtils;
+
+import java.time.Instant;
+import java.util.LinkedHashSet;
 
 public class NativeAuthenticationService {
 
@@ -61,6 +55,15 @@ public class NativeAuthenticationService {
         this.pkceValidator = pkceValidator;
         this.tokenGenerator = tokenGenerator;
         this.hashingService = hashingService;
+    }
+
+    public static WebApplicationException errorResponse(Response.Status status, String error) {
+        return new WebApplicationException(
+                Response.status(status)
+                        .type(MediaType.APPLICATION_JSON_TYPE)
+                        .entity(new io.github.haririalii.keycloak.interaction.dto.ErrorResponse(error))
+                        .build()
+        );
     }
 
     public StartInteractionResponse start(RealmModel realm, StartInteractionRequest request) {
@@ -225,14 +228,5 @@ public class NativeAuthenticationService {
 
     private WebApplicationException unauthorized(String error) {
         return errorResponse(Response.Status.UNAUTHORIZED, error);
-    }
-
-    public static WebApplicationException errorResponse(Response.Status status, String error) {
-        return new WebApplicationException(
-                Response.status(status)
-                        .type(MediaType.APPLICATION_JSON_TYPE)
-                        .entity(new io.github.haririalii.keycloak.interaction.dto.ErrorResponse(error))
-                        .build()
-        );
     }
 }

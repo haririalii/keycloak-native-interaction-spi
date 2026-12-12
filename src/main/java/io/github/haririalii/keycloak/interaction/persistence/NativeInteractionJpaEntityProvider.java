@@ -1,8 +1,8 @@
 package io.github.haririalii.keycloak.interaction.persistence;
 
-import java.util.List;
-
 import org.keycloak.connections.jpa.entityprovider.JpaEntityProvider;
+
+import java.util.List;
 
 public class NativeInteractionJpaEntityProvider implements JpaEntityProvider {
 

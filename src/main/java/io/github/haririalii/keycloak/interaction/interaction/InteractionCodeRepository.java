@@ -1,14 +1,14 @@
 package io.github.haririalii.keycloak.interaction.interaction;
 
+import io.github.haririalii.keycloak.interaction.persistence.InteractionCodeEntity;
+import jakarta.persistence.EntityManager;
+import jakarta.transaction.Transactional;
+
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
-
-import io.github.haririalii.keycloak.interaction.persistence.InteractionCodeEntity;
-import jakarta.persistence.EntityManager;
-import jakarta.transaction.Transactional;
 
 public class InteractionCodeRepository {
 

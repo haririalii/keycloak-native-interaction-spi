@@ -1,8 +1,5 @@
 package io.github.haririalii.keycloak.interaction.interaction;
 
-import java.time.Instant;
-import java.util.Set;
-
 import io.github.haririalii.keycloak.interaction.dto.InteractionCodeResponse;
 import io.github.haririalii.keycloak.interaction.event.NativeAuthenticationEvent;
 import io.github.haririalii.keycloak.interaction.persistence.InteractionCodeEntity;
@@ -18,6 +15,9 @@ import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
 import org.keycloak.models.utils.KeycloakModelUtils;
+
+import java.time.Instant;
+import java.util.Set;
 
 public class InteractionCodeService {
 

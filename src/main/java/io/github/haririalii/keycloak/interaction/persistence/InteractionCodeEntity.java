@@ -1,13 +1,8 @@
 package io.github.haririalii.keycloak.interaction.persistence;
 
-import java.time.Instant;
+import jakarta.persistence.*;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.NamedQuery;
-import jakarta.persistence.Table;
-import jakarta.persistence.Version;
+import java.time.Instant;
 
 @Entity
 @Table(name = "kc_interaction_code")
