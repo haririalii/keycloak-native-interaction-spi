@@ -51,12 +51,14 @@ For production deployments, run `kc.sh build` as part of the image build before 
 
 1. `POST /realms/{realm}/native-auth/interactions` with `clientId`, a PKCE `codeChallenge`, and
    `codeChallengeMethod: "S256"`.
-2. Submit the username to `POST /realms/{realm}/native-auth/interactions/{interactionHandle}/identify`.
-3. Submit the password to `POST /realms/{realm}/native-auth/interactions/{interactionHandle}/password`.
-4. Exchange the returned `interactionCode` at `POST /realms/{realm}/protocol/openid-connect/token` using the
+2. Submit the username to `POST /realms/{realm}/native-auth/interactions/{interactionHandle}/steps/user-identifier`.
+3. Submit the password to `POST /realms/{realm}/native-auth/interactions/{interactionHandle}/steps/password`.
+4. If the password response contains `next.type`, submit the authenticator code to
+   `/steps/otp` or `/steps/otp-enrollment` on the same interaction.
+5. Exchange the returned `interactionCode` at `POST /realms/{realm}/protocol/openid-connect/token` using the
    `interaction-code` grant and the original PKCE `code_verifier`.
 
-A runnable example is available in [`scripts/run-native-flow.sh`](scripts/run-native-flow.sh). See
+A password-only example is available in [`scripts/run-native-flow.sh`](scripts/run-native-flow.sh). See
 the [frontend integration guide](docs/frontend-native-auth-flow.md) for request and response examples.
 
 ## Client configuration
@@ -70,6 +72,7 @@ per-client settings:
 | `nativeInteractionEnabled`              | `false` | Allows the client to use the flow                 |
 | `nativeInteractionRequireAttestation`   | `true`  | Requires a successful attestation check           |
 | `nativeInteractionRequireDeviceBinding` | `true`  | Requires a device public key at interaction start |
+| `nativeInteractionRequireTotp`          | `false` | Requires TOTP enrollment for users without TOTP. Enrolled users always verify TOTP. |
 | `nativeInteractionTransactionTtl`       | `300`   | Interaction lifetime in seconds                   |
 | `nativeInteractionInteractionCodeTtl`   | `60`    | Interaction-code lifetime in seconds              |
 

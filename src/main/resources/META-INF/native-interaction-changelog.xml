@@ -116,4 +116,28 @@
             <column name="client_id"/>
         </createIndex>
     </changeSet>
+    <changeSet id="native-auth-0003" author="codex">
+        <createTable tableName="kc_native_totp_retry">
+            <column name="id" type="varchar(64)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="bucket" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="failures" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="expires_at" type="timestamp"/>
+        </createTable>
+        <createIndex tableName="kc_native_totp_retry" indexName="idx_native_totp_retry_expiry">
+            <column name="bucket"/>
+            <column name="expires_at"/>
+        </createIndex>
+        <loadData tableName="kc_native_totp_retry" file="native-totp-retry-buckets.csv"
+                  relativeToChangelogFile="true">
+            <column name="id" type="STRING"/>
+            <column name="bucket" type="NUMERIC"/>
+            <column name="failures" type="NUMERIC"/>
+        </loadData>
+    </changeSet>
 </databaseChangeLog>

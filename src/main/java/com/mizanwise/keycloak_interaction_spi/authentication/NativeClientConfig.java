@@ -6,6 +6,7 @@ public record NativeClientConfig(
         boolean enabled,
         boolean requireAttestation,
         boolean requireDeviceBinding,
+        boolean requireTotp,
         long transactionTtlSeconds,
         long interactionCodeTtlSeconds
 ) {
@@ -13,12 +14,14 @@ public record NativeClientConfig(
     public static final String ENABLED = "nativeInteractionEnabled";
     public static final String REQUIRE_ATTESTATION = "nativeInteractionRequireAttestation";
     public static final String REQUIRE_DEVICE_BINDING = "nativeInteractionRequireDeviceBinding";
+    public static final String REQUIRE_TOTP = "nativeInteractionRequireTotp";
     public static final String TRANSACTION_TTL = "nativeInteractionTransactionTtl";
     public static final String INTERACTION_CODE_TTL = "nativeInteractionInteractionCodeTtl";
 
     public static final boolean DEFAULT_ENABLED = false;
     public static final boolean DEFAULT_REQUIRE_ATTESTATION = true;
     public static final boolean DEFAULT_REQUIRE_DEVICE_BINDING = true;
+    public static final boolean DEFAULT_REQUIRE_TOTP = false;
     public static final long DEFAULT_TRANSACTION_TTL = 300L;
     public static final long DEFAULT_INTERACTION_CODE_TTL = 60L;
 
@@ -35,6 +38,7 @@ public record NativeClientConfig(
                 getBooleanAttribute(client, ENABLED, DEFAULT_ENABLED),
                 getBooleanAttribute(client, REQUIRE_ATTESTATION, DEFAULT_REQUIRE_ATTESTATION),
                 getBooleanAttribute(client, REQUIRE_DEVICE_BINDING, DEFAULT_REQUIRE_DEVICE_BINDING),
+                getBooleanAttribute(client, REQUIRE_TOTP, DEFAULT_REQUIRE_TOTP),
                 transactionTtl,
                 interactionCodeTtl
         );

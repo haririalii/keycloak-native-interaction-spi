@@ -1,11 +1,14 @@
 package com.mizanwise.keycloak_interaction_spi.transaction;
 
 import com.mizanwise.keycloak_interaction_spi.persistence.NativeAuthenticationTransactionEntity;
+import com.mizanwise.keycloak_interaction_spi.persistence.TotpRetryEntity;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -31,8 +34,38 @@ public class AuthenticationTransactionRepository {
                         NativeAuthenticationTransactionEntity.class
                 )
                 .setParameter("handleHash", handleHash)
-                .getResultStream()
-                .findFirst();
+                .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+                .getResultList().stream().findFirst();
+    }
+
+    public TotpRetryEntity lockTotpAccount(String accountKey) {
+        // Precreated rows let concurrent first attempts lock an account before its retry row exists.
+        int bucket = Math.floorMod(accountKey.hashCode(), 64);
+        Objects.requireNonNull(
+                entityManager.find(TotpRetryEntity.class, "bucket-" + bucket, LockModeType.PESSIMISTIC_WRITE),
+                "Missing TOTP retry bucket"
+        );
+        entityManager.createQuery("""
+                        delete from TotpRetryEntity r where r.bucket = :bucket and r.expiresAt <= :now
+                        """)
+                .setParameter("bucket", bucket)
+                .setParameter("now", Instant.now())
+                .executeUpdate();
+        return entityManager.find(TotpRetryEntity.class, accountKey);
+    }
+
+    public void recordTotpFailure(String accountKey, TotpRetryEntity retry, Instant expiresAt) {
+        if (retry == null) {
+            retry = new TotpRetryEntity(accountKey, Math.floorMod(accountKey.hashCode(), 64), expiresAt);
+            entityManager.persist(retry);
+        }
+        retry.recordFailure();
+    }
+
+    public void clearTotpFailures(TotpRetryEntity retry) {
+        if (retry != null) {
+            entityManager.remove(retry);
+        }
     }
 
     public int deleteExpired(Instant cutoff) {

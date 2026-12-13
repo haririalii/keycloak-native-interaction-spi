@@ -18,6 +18,7 @@ class NativeClientConfigTest {
         assertFalse(config.enabled());
         assertTrue(config.requireAttestation());
         assertTrue(config.requireDeviceBinding());
+        assertFalse(config.requireTotp());
         assertEquals(300L, config.transactionTtlSeconds());
         assertEquals(60L, config.interactionCodeTtlSeconds());
     }
@@ -28,6 +29,7 @@ class NativeClientConfigTest {
                 NativeClientConfig.ENABLED, "true",
                 NativeClientConfig.REQUIRE_ATTESTATION, "false",
                 NativeClientConfig.REQUIRE_DEVICE_BINDING, "false",
+                NativeClientConfig.REQUIRE_TOTP, "true",
                 NativeClientConfig.TRANSACTION_TTL, "120",
                 NativeClientConfig.INTERACTION_CODE_TTL, "30"
         )));
@@ -35,6 +37,7 @@ class NativeClientConfigTest {
         assertTrue(config.enabled());
         assertFalse(config.requireAttestation());
         assertFalse(config.requireDeviceBinding());
+        assertTrue(config.requireTotp());
         assertEquals(120L, config.transactionTtlSeconds());
         assertEquals(30L, config.interactionCodeTtlSeconds());
     }
