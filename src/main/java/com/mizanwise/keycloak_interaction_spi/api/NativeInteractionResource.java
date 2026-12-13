@@ -46,7 +46,7 @@ public class NativeInteractionResource {
 
     @POST
     @Path("interactions/{interactionHandle}/steps/{step}")
-    public Object doStep(
+    public Response doStep(
             @PathParam("interactionHandle") String interactionHandle,
             @PathParam("step") String step,
             String requestBody
@@ -55,7 +55,11 @@ public class NativeInteractionResource {
         if (action == null) {
             throw NativeAuthenticationService.errorResponse(Response.Status.BAD_REQUEST, "INVALID_REQUEST");
         }
-        return action.doAction(realm(), interactionHandle, requestBody);
+        Object result = action.doAction(realm(), interactionHandle, requestBody);
+        Response.ResponseBuilder response = result instanceof Response stepResponse
+                ? Response.fromResponse(stepResponse)
+                : Response.ok(result);
+        return response.header("Cache-Control", "no-store").build();
     }
 
     private RealmModel realm() {

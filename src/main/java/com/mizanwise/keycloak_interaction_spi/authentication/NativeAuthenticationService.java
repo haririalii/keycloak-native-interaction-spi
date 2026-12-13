@@ -6,6 +6,7 @@ import com.mizanwise.keycloak_interaction_spi.dto.*;
 import com.mizanwise.keycloak_interaction_spi.event.NativeAuthenticationEvent;
 import com.mizanwise.keycloak_interaction_spi.interaction.InteractionCodeService;
 import com.mizanwise.keycloak_interaction_spi.persistence.NativeAuthenticationTransactionEntity;
+import com.mizanwise.keycloak_interaction_spi.persistence.TotpRetryEntity;
 import com.mizanwise.keycloak_interaction_spi.security.HashingService;
 import com.mizanwise.keycloak_interaction_spi.security.PkceValidator;
 import com.mizanwise.keycloak_interaction_spi.security.SecureTokenGenerator;
@@ -22,16 +23,23 @@ import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
 import org.keycloak.models.utils.KeycloakModelUtils;
+import org.keycloak.services.managers.BruteForceProtector;
 
 import java.time.Instant;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 public class NativeAuthenticationService {
+
+    private static final int TOTP_MAX_FAILURES = 5;
+    private static final long TOTP_RETRY_WINDOW_SECONDS = 300;
 
     private final KeycloakSession session;
     private final AuthenticationTransactionRepository transactionRepository;
     private final InteractionCodeService interactionCodeService;
     private final PasswordAuthenticationService passwordAuthenticationService;
+    private final TotpAuthenticationService totpAuthenticationService;
     private final AttestationVerifier attestationVerifier;
     private final PkceValidator pkceValidator;
     private final SecureTokenGenerator tokenGenerator;
@@ -51,6 +59,7 @@ public class NativeAuthenticationService {
         this.transactionRepository = transactionRepository;
         this.interactionCodeService = interactionCodeService;
         this.passwordAuthenticationService = passwordAuthenticationService;
+        this.totpAuthenticationService = new TotpAuthenticationService(session);
         this.attestationVerifier = attestationVerifier;
         this.pkceValidator = pkceValidator;
         this.tokenGenerator = tokenGenerator;
@@ -124,7 +133,7 @@ public class NativeAuthenticationService {
         return new AuthenticationResponse(new NextStep(AuthenticationStep.PASSWORD.name()));
     }
 
-    public InteractionCodeResponse password(RealmModel realm, String interactionHandle, PasswordRequest request) {
+    public Object password(RealmModel realm, String interactionHandle, PasswordRequest request) {
         NativeAuthenticationTransactionEntity entity = requireActiveTransaction(realm, interactionHandle);
         if (AuthenticationStep.PASSWORD != AuthenticationStep.valueOf(entity.getCurrentStep())) {
             throw badRequest("INVALID_REQUEST");
@@ -142,9 +151,73 @@ public class NativeAuthenticationService {
             throw unauthorized("INVALID_CREDENTIALS");
         }
 
+        requireUnexpired(entity);
+        if (totpAuthenticationService.isEnrolled(user)) {
+            return requireTotp(entity, AuthenticationStep.OTP, new NextStep(AuthenticationStep.OTP.name()));
+        }
+        if (config.requireTotp()) {
+            return requireTotp(entity, AuthenticationStep.OTP_ENROLLMENT,
+                    totpAuthenticationService.startEnrollment(realm, entity));
+        }
+        return complete(realm, client, user, entity, Set.of("pwd"), config);
+    }
+
+    public Object totp(RealmModel realm, String interactionHandle, AuthenticationStep step, String code) {
+        NativeAuthenticationTransactionEntity entity = requireActiveTransaction(realm, interactionHandle);
+        if ((step != AuthenticationStep.OTP && step != AuthenticationStep.OTP_ENROLLMENT)
+                || !step.name().equals(entity.getCurrentStep())
+                || !AuthenticationStatus.AUTHENTICATION_REQUIRED.name().equals(entity.getStatus())) {
+            throw badRequest("INVALID_REQUEST");
+        }
+
+        ClientModel client = requireClient(realm, entity.getClientId());
+        NativeClientConfig config = requireEnabledClient(client);
+        String accountKey = hashingService.sha256(hashingService.sha256(realm.getId()) + ":" + entity.getUserId());
+        TotpRetryEntity retry = transactionRepository.lockTotpAccount(accountKey);
+        requireUnexpired(entity);
+        UserModel user = session.users().getUserById(realm, entity.getUserId());
+        BruteForceProtector protector = session.getProvider(BruteForceProtector.class);
+        if (user == null || !user.isEnabled() || protector.isTemporarilyDisabled(session, realm, user)
+                || protector.isPermanentlyLockedOut(session, realm, user)) {
+            throw unauthorized("INVALID_CREDENTIALS");
+        }
+        if (retry != null && retry.getFailures() >= TOTP_MAX_FAILURES) {
+            return errorResponse(Response.Status.TOO_MANY_REQUESTS, "OTP_RETRY_LIMIT").getResponse();
+        }
+
+        boolean enrollment = step == AuthenticationStep.OTP_ENROLLMENT;
+        if (enrollment && totpAuthenticationService.isEnrolled(user)) {
+            return requireTotp(entity, AuthenticationStep.OTP, new NextStep(AuthenticationStep.OTP.name()));
+        }
+        boolean valid = code != null && code.matches("[0-9]{6,8}") && (enrollment
+                ? totpAuthenticationService.confirmEnrollment(realm, user, entity, code)
+                : totpAuthenticationService.verify(user, code));
+        if (!valid) {
+            transactionRepository.recordTotpFailure(accountKey, retry, Instant.now().plusSeconds(TOTP_RETRY_WINDOW_SECONDS));
+            audit(NativeAuthenticationEvent.NATIVE_AUTHENTICATION_FAILURE, client, user, "transactionId", entity.getId());
+            // Return the error normally so the request transaction commits the failed attempt.
+            return unauthorized("INVALID_OTP").getResponse();
+        }
+
+        transactionRepository.clearTotpFailures(retry);
+        return complete(realm, client, user, entity, new LinkedHashSet<>(List.of("pwd", "otp")), config);
+    }
+
+    private AuthenticationResponse requireTotp(
+            NativeAuthenticationTransactionEntity entity, AuthenticationStep step, NextStep next
+    ) {
+        entity.setStatus(AuthenticationStatus.AUTHENTICATION_REQUIRED.name());
+        entity.setCurrentStep(step.name());
+        entity.setAuthenticationMethods("pwd");
+        transactionRepository.update(entity);
+        return new AuthenticationResponse(next);
+    }
+
+    private InteractionCodeResponse complete(
+            RealmModel realm, ClientModel client, UserModel user, NativeAuthenticationTransactionEntity entity,
+            Set<String> methods, NativeClientConfig config
+    ) {
         Instant now = Instant.now();
-        LinkedHashSet<String> methods = new LinkedHashSet<>();
-        methods.add("pwd");
         entity.setStatus(AuthenticationStatus.AUTHENTICATED.name());
         entity.setAuthenticationMethods(transactionRepository.fromSet(methods));
         entity.setAuthenticatedAt(now);
@@ -172,12 +245,16 @@ public class NativeAuthenticationService {
         if (!realm.getId().equals(entity.getRealmId())) {
             throw badRequest("INVALID_REQUEST");
         }
-        if (entity.getExpiresAt().isBefore(Instant.now())) {
+        requireUnexpired(entity);
+        return entity;
+    }
+
+    private void requireUnexpired(NativeAuthenticationTransactionEntity entity) {
+        if (!entity.getExpiresAt().isAfter(Instant.now())) {
             entity.setStatus(AuthenticationStatus.EXPIRED.name());
             transactionRepository.update(entity);
             throw badRequest("INTERACTION_EXPIRED");
         }
-        return entity;
     }
 
     private ClientModel requireClient(RealmModel realm, String clientId) {

@@ -30,10 +30,12 @@ class NativeInteractionClientUiTabTest {
     void exposesClientAttributeFields() {
         List<ProviderConfigProperty> properties = tab.getConfigProperties();
 
-        assertEquals(5, properties.size());
+        assertEquals(6, properties.size());
         assertEquals(NativeClientConfig.ENABLED, properties.get(0).getName());
         assertEquals(ProviderConfigProperty.BOOLEAN_TYPE, properties.get(0).getType());
-        assertEquals(NativeClientConfig.INTERACTION_CODE_TTL, properties.get(4).getName());
+        assertEquals(NativeClientConfig.REQUIRE_TOTP, properties.get(3).getName());
+        assertEquals(false, properties.get(3).getDefaultValue());
+        assertEquals(NativeClientConfig.INTERACTION_CODE_TTL, properties.get(5).getName());
     }
 
     @Test
@@ -46,6 +48,7 @@ class NativeInteractionClientUiTabTest {
         model.put(NativeClientConfig.ENABLED, "true");
         model.put(NativeClientConfig.REQUIRE_ATTESTATION, "false");
         model.put(NativeClientConfig.REQUIRE_DEVICE_BINDING, "true");
+        model.put(NativeClientConfig.REQUIRE_TOTP, "true");
         model.put(NativeClientConfig.TRANSACTION_TTL, "180");
         model.put(NativeClientConfig.INTERACTION_CODE_TTL, "45");
 
@@ -54,6 +57,7 @@ class NativeInteractionClientUiTabTest {
         assertEquals("true", attributes.get(NativeClientConfig.ENABLED));
         assertEquals("false", attributes.get(NativeClientConfig.REQUIRE_ATTESTATION));
         assertEquals("true", attributes.get(NativeClientConfig.REQUIRE_DEVICE_BINDING));
+        assertEquals("true", attributes.get(NativeClientConfig.REQUIRE_TOTP));
         assertEquals("180", attributes.get(NativeClientConfig.TRANSACTION_TTL));
         assertEquals("45", attributes.get(NativeClientConfig.INTERACTION_CODE_TTL));
     }

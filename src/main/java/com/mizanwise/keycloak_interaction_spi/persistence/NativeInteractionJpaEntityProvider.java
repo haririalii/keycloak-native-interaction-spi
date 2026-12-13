@@ -8,7 +8,7 @@ public class NativeInteractionJpaEntityProvider implements JpaEntityProvider {
 
     @Override
     public List<Class<?>> getEntities() {
-        return List.of(NativeAuthenticationTransactionEntity.class, InteractionCodeEntity.class);
+        return List.of(NativeAuthenticationTransactionEntity.class, InteractionCodeEntity.class, TotpRetryEntity.class);
     }
 
     @Override

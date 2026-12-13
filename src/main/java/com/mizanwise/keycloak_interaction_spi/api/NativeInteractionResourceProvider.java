@@ -5,6 +5,8 @@ import com.mizanwise.keycloak_interaction_spi.authentication.NativeAuthenticatio
 import com.mizanwise.keycloak_interaction_spi.authentication.PasswordAuthenticationService;
 import com.mizanwise.keycloak_interaction_spi.authentication.step.InteractionStepAction;
 import com.mizanwise.keycloak_interaction_spi.authentication.step.PasswordStepAction;
+import com.mizanwise.keycloak_interaction_spi.authentication.step.TotpStepAction;
+import com.mizanwise.keycloak_interaction_spi.transaction.AuthenticationStep;
 import com.mizanwise.keycloak_interaction_spi.authentication.step.UserIdentifierStepAction;
 import com.mizanwise.keycloak_interaction_spi.interaction.InteractionCodeRepository;
 import com.mizanwise.keycloak_interaction_spi.interaction.InteractionCodeService;
@@ -52,7 +54,9 @@ public class NativeInteractionResourceProvider implements RealmResourceProvider 
         );
         List<InteractionStepAction> stepActions = List.of(
                 new UserIdentifierStepAction(service),
-                new PasswordStepAction(service)
+                new PasswordStepAction(service),
+                new TotpStepAction(service, AuthenticationStep.OTP),
+                new TotpStepAction(service, AuthenticationStep.OTP_ENROLLMENT)
         );
         return new NativeInteractionResource(session, service, stepActions);
     }

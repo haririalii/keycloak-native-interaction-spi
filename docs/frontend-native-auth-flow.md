@@ -2,37 +2,19 @@
 
 This document is for the frontend team to integrate with the current native interaction login flow exposed by this SPI.
 
-Current scope:
-
-- Only `user_pass` is supported right now.
-- That means the implemented flow is: username -> password -> token exchange.
-- TOTP and passkey are not available yet.
-- TOTP and passkey will be added later on the backend, so FE should keep the UI flexible for additional steps, but
-  should only implement `user_pass` for now.
-
-## What FE should build
-
-The frontend should implement a step-based login flow with these screens/actions:
-
-1. Start interaction
-2. Submit username
-3. Submit password
-4. Exchange `interactionCode` for tokens
-
-The backend currently returns these next steps:
-
-- `USER_IDENTIFIER`
-- `PASSWORD`
-
-There is no OTP, passkey, or WebAuthn step in the current implementation.
+Start an interaction, submit the username and password, and follow the returned step. Exchange the interaction code when
+the server returns one. Accounts with a stored Keycloak TOTP credential verify an authenticator code. Clients with
+`nativeInteractionRequireTotp=true` also prompt unenrolled users to set up an authenticator app.
 
 ## Base endpoints
 
 Assuming realm `demo`, the relevant endpoints are:
 
 - `POST /realms/demo/native-auth/interactions`
-- `POST /realms/demo/native-auth/interactions/{interactionHandle}/identify`
-- `POST /realms/demo/native-auth/interactions/{interactionHandle}/password`
+- `POST /realms/demo/native-auth/interactions/{interactionHandle}/steps/user-identifier`
+- `POST /realms/demo/native-auth/interactions/{interactionHandle}/steps/password`
+- `POST /realms/demo/native-auth/interactions/{interactionHandle}/steps/otp`
+- `POST /realms/demo/native-auth/interactions/{interactionHandle}/steps/otp-enrollment`
 - `POST /realms/demo/protocol/openid-connect/token`
 
 In production, replace `demo` with the actual realm name.
@@ -88,7 +70,7 @@ FE requirements:
 ### 2. Submit username
 
 ```http
-POST /realms/{realm}/native-auth/interactions/{interactionHandle}/identify
+POST /realms/{realm}/native-auth/interactions/{interactionHandle}/steps/user-identifier
 Content-Type: application/json
 ```
 
@@ -119,7 +101,7 @@ Important note:
 ### 3. Submit password
 
 ```http
-POST /realms/{realm}/native-auth/interactions/{interactionHandle}/password
+POST /realms/{realm}/native-auth/interactions/{interactionHandle}/steps/password
 Content-Type: application/json
 ```
 
@@ -154,10 +136,46 @@ Invalid credentials response:
 
 FE requirements:
 
-- If password is accepted, immediately exchange the returned `interactionCode`.
+- Exchange `interactionCode` when present. Follow `next.type` when the response contains a challenge.
 - If `INVALID_CREDENTIALS` is returned, show a generic login error.
 
-### 4. Exchange interaction code for tokens
+### 4. Verify or enroll TOTP
+
+A user with a stored TOTP credential receives:
+
+```json
+{"next":{"type":"OTP"}}
+```
+
+Ask for the current authenticator code and submit it to `/steps/otp` using the same interaction handle.
+
+An unenrolled user on a client that requires TOTP receives a setup challenge:
+
+```json
+{
+  "next": {
+    "type": "OTP_ENROLLMENT",
+    "setupKey": "<base32-setup-key>",
+    "algorithm": "SHA1",
+    "digits": 6,
+    "period": 30
+  }
+}
+```
+
+Display the setup key and the TOTP parameters for manual entry into an authenticator app. Keep the setup key in
+memory and out of logs. Ask for the first generated code and submit it to `/steps/otp-enrollment`. Both OTP endpoints
+take the same JSON body. Preserve leading zeros by sending the code as a string:
+
+```json
+{"code":"012345"}
+```
+
+A successful submission returns the same `interactionCode` response as password-only login. Keycloak saves the
+credential when it accepts the enrollment code. If an account finishes enrolling through another native interaction,
+the setup submission returns `next.type: OTP` so the user can verify the enrolled credential.
+
+### 5. Exchange interaction code for tokens
 
 ```http
 POST /realms/{realm}/protocol/openid-connect/token
@@ -170,11 +188,9 @@ Required form fields:
 - `client_id=<client-id>`
 - `interaction_code=<interactionCode>`
 - `code_verifier=<original-pkce-code-verifier>`
+- `scope=<requested-scope>` such as `openid`
 
-Optional:
-
-- `scope=<requested-scope>`
-- `client_secret=<secret>` for confidential clients
+Confidential clients also send `client_secret=<secret>`.
 
 Example request body:
 
@@ -198,72 +214,15 @@ Example success response:
 }
 ```
 
-## UX guidance for FE
-
-- Build this as a multi-step login flow, not a single token request.
-- Keep the step orchestration generic so we can add TOTP and passkey later without redesigning everything.
-- For now, only surface the `user_pass` method in the UI.
-- Do not show TOTP, OTP, or passkey options yet.
-- Treat username and password failures as generic authentication failures.
-- If the interaction expires, restart the flow from step 1.
-
-## Suggested frontend state model
-
-Recommended transient state:
-
-- `method = "user_pass"`
-- `interactionHandle`
-- `interactionExpiresIn`
-- `username`
-- `codeVerifier`
-- `interactionCode`
-
-Recommended step enum:
-
-- `START`
-- `USER_IDENTIFIER`
-- `PASSWORD`
-- `TOKEN_EXCHANGE`
-- `DONE`
-- `ERROR`
-
 ## Error handling
 
-Common backend errors FE should handle:
+| Response | Frontend behavior |
+| --- | --- |
+| `401 INVALID_CREDENTIALS` | Show a generic login error. |
+| `401 INVALID_OTP` | Prompt for another authenticator code on the same interaction. |
+| `429 OTP_RETRY_LIMIT` | Ask the user to wait. Five failed submissions within five minutes block further attempts for the account until that window ends. Starting another interaction shares the same limit. |
+| `400 INTERACTION_EXPIRED` | Start a new interaction. |
+| `400 INVALID_REQUEST` | Check endpoint order and request format. |
+| OAuth `invalid_grant` | Start a new interaction. |
 
-- `INVALID_REQUEST`
-- `INTERACTION_EXPIRED`
-- `INVALID_CREDENTIALS`
-- OAuth token errors such as `invalid_request` and `invalid_grant`
-
-Recommended FE behavior:
-
-- `INTERACTION_EXPIRED`: restart the login flow and ask the user to try again
-- `INVALID_CREDENTIALS`: show generic invalid username/password message
-- `invalid_grant`: restart the flow because the interaction code may be expired, invalid, or already used
-
-## Reference script
-
-The exact backend flow is already demonstrated in:
-
-- [scripts/run-native-flow.sh](/Users/ali/Documents/ChatGPT/keycloak-interaction-code-spi/scripts/run-native-flow.sh)
-
-That script is the best reference for FE integration because it performs the same steps in order:
-
-1. Generate PKCE verifier/challenge
-2. Start interaction
-3. Identify user
-4. Submit password
-5. Redeem interaction code for tokens
-
-## Important implementation note
-
-Please implement only `user_pass` now.
-
-Planned next phases:
-
-- TOTP step
-- Passkey step
-
-Those are not yet supported by the current SPI, so FE should avoid exposing them until the backend endpoints and step
-types are added.
+The password-only path is demonstrated in [scripts/run-native-flow.sh](../scripts/run-native-flow.sh).

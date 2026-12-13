@@ -57,6 +57,13 @@ public class NativeInteractionClientUiTab implements UiTabProvider, UiTabProvide
                 .defaultValue(NativeClientConfig.DEFAULT_REQUIRE_DEVICE_BINDING)
                 .add()
                 .property()
+                .name(NativeClientConfig.REQUIRE_TOTP)
+                .label("Require TOTP")
+                .helpText("Require users to enroll in authenticator-app TOTP if they have no TOTP credential.")
+                .type(ProviderConfigProperty.BOOLEAN_TYPE)
+                .defaultValue(NativeClientConfig.DEFAULT_REQUIRE_TOTP)
+                .add()
+                .property()
                 .name(NativeClientConfig.TRANSACTION_TTL)
                 .label("Transaction TTL (seconds)")
                 .helpText("Lifetime of the interaction handle.")
@@ -121,6 +128,7 @@ public class NativeInteractionClientUiTab implements UiTabProvider, UiTabProvide
         syncAttribute(client, model, NativeClientConfig.ENABLED, Boolean.toString(NativeClientConfig.DEFAULT_ENABLED));
         syncAttribute(client, model, NativeClientConfig.REQUIRE_ATTESTATION, Boolean.toString(NativeClientConfig.DEFAULT_REQUIRE_ATTESTATION));
         syncAttribute(client, model, NativeClientConfig.REQUIRE_DEVICE_BINDING, Boolean.toString(NativeClientConfig.DEFAULT_REQUIRE_DEVICE_BINDING));
+        syncAttribute(client, model, NativeClientConfig.REQUIRE_TOTP, Boolean.toString(NativeClientConfig.DEFAULT_REQUIRE_TOTP));
         syncAttribute(client, model, NativeClientConfig.TRANSACTION_TTL, Long.toString(NativeClientConfig.DEFAULT_TRANSACTION_TTL));
         syncAttribute(client, model, NativeClientConfig.INTERACTION_CODE_TTL, Long.toString(NativeClientConfig.DEFAULT_INTERACTION_CODE_TTL));
     }
