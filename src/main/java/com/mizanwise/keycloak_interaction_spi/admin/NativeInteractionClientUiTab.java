@@ -108,10 +108,12 @@ public class NativeInteractionClientUiTab implements UiTabProvider, UiTabProvide
     }
 
     private void syncConfigAndClientAttributes(RealmModel realm, ComponentModel model) {
-        if (model.getConfig().get("clientId") == null || model.getConfig().get("clientId").isEmpty())
+        String clientId = model.getParentId();
+        if (clientId == null || clientId.isBlank()) {
             return;
+        }
 
-        ClientModel client = realm.getClientById(model.getConfig().get("clientId").get(0));
+        ClientModel client = realm.getClientById(clientId);
         if (client == null) {
             return;
         }
